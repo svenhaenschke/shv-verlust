@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHV Verlust — Übersicht</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      background: #e8e8e6;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2.5rem 1.5rem;
+    }
+    .page-header { margin-bottom: 2rem; }
+    .page-title { font-size: 22px; font-weight: 500; color: #1a1a1a; margin-bottom: 4px; }
+    .page-meta { font-size: 13px; color: #888; }
+
+    .layout { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; align-items: start; max-width: 1400px; }
+    .col { display: flex; flex-direction: column; gap: 16px; }
+    .col-sticky { position: sticky; top: 2rem; }
+    .right-main { display: flex; flex-direction: column; gap: 16px; }
+    .bottom-strip { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 260px; gap: 20px; align-items: start; }
+    .side-column { display: flex; flex-direction: column; gap: 16px; }
+    .side-header.tank-hd { background: #1A5C8A; }
+    .tank-table { width: 100%; border-collapse: collapse; }
+    .tank-table td { padding: 6px 0; font-size: 13px; color: #1a1a1a; border-bottom: 1px solid #f2f2f0; }
+    .tank-table tr:last-child td { border-bottom: none; }
+    .tank-table .t-label { font-size: 10px; color: #bbb; text-transform: uppercase; letter-spacing: 0.05em; padding-bottom: 4px; }
+    .tank-table .t-num { text-align: right; font-weight: 500; }
+    .tank-table .t-date { color: #888; font-size: 12px; }
+    .tank-summe { margin-top: 10px; padding-top: 8px; border-top: 2px solid #eee; display: flex; justify-content: space-between; align-items: baseline; }
+    .tank-summe-label { font-size: 10px; color: #bbb; text-transform: uppercase; letter-spacing: 0.05em; }
+    .tank-summe-val { font-size: 22px; font-weight: 500; color: #1a1a1a; }
+    .tank-summe-unit { font-size: 11px; color: #bbb; }
+    .fp-panel { display: flex; flex-direction: column; }
+    .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .panel { border-radius: 14px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.12), 0 12px 28px rgba(0,0,0,0.10), 0 1px 0 rgba(255,255,255,0.7) inset; transition: transform 0.15s, box-shadow 0.15s; }
+    .panel:hover { transform: translateY(-3px); box-shadow: 0 8px 12px rgba(0,0,0,0.14), 0 20px 40px rgba(0,0,0,0.12), 0 1px 0 rgba(255,255,255,0.7) inset; }
+    .panel-header { padding: 1.1rem 1.4rem; display: flex; align-items: center; justify-content: space-between; }
+    .panel-header.c004 { background: #185FA5; }
+    .panel-header.c002 { background: #8B5CF6; }
+    .panel-header.c009 { background: #0F6E56; }
+    .panel-name { font-size: 16px; font-weight: 500; color: #fff; }
+    .panel-range { font-size: 12px; color: rgba(255,255,255,0.6); }
+    .panel-body { background: #fff; padding: 1.2rem 1.4rem; }
+    .metric-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.2rem; }
+    .metric { background: #f2f2f0; border-radius: 10px; padding: 0.8rem 0.9rem; }
+    .metric-label { font-size: 11px; color: #999; margin-bottom: 4px; }
+    .metric-value { font-size: 22px; font-weight: 500; color: #1a1a1a; }
+    .metric-value.neg { color: #E24B4A; }
+    .metric-value.pos { color: #1D9E75; }
+    .metric-unit { font-size: 11px; color: #bbb; margin-top: 2px; }
+    .list-head { display: flex; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid #ebebea; margin-bottom: 2px; }
+    .list-head span { font-size: 10px; color: #ccc; text-transform: uppercase; letter-spacing: 0.05em; }
+    ul.entries { list-style: none; }
+    ul.entries li { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f2f2f0; transition: background 0.1s; }
+    ul.entries li:last-child { border-bottom: none; }
+    ul.entries li:hover { background: #f8f8f6; margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+    .c-date { font-size: 12px; color: #555; min-width: 52px; }
+    .c-time { font-size: 11px; color: #aaa; min-width: 40px; }
+    .c-shv  { font-size: 13px; font-weight: 500; color: #1a1a1a; min-width: 50px; text-align: right; }
+    .c-pur  { font-size: 12px; color: #666; min-width: 46px; text-align: right; }
+    .c-vt   { font-size: 12px; font-weight: 500; min-width: 60px; text-align: right; }
+    .c-vt.neg { color: #E24B4A; }
+    .c-vt.pos { color: #1D9E75; }
+    .c-vt.neu { color: #ccc; }
+    .c-vt.bad { color: #E24B4A; font-weight: 700; }
+    .c-her { font-size: 11px; color: #ccc; min-width: 46px; text-align: center; }
+    .c-her.active { color: #1D9E75; font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 500; }
+    .b-blue { background: #E6F1FB; color: #0C447C; }
+    .b-teal { background: #E1F5EE; color: #085041; }
+    .b-gray { background: #F1EFE8; color: #5F5E5A; }
+
+    .side-panel { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.12), 0 12px 28px rgba(0,0,0,0.10), 0 1px 0 rgba(255,255,255,0.7) inset; transition: transform 0.15s, box-shadow 0.15s; }
+    .side-panel:hover { transform: translateY(-3px); box-shadow: 0 8px 12px rgba(0,0,0,0.14), 0 20px 40px rgba(0,0,0,0.12), 0 1px 0 rgba(255,255,255,0.7) inset; }
+    .side-header { padding: 0.9rem 1.1rem; display: flex; align-items: center; justify-content: space-between; }
+    .side-header.todo-hd { background: #2C2C2A; }
+    .side-title { font-size: 13px; font-weight: 500; color: #fff; }
+    .side-count { background: rgba(255,255,255,0.15); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+    .side-body { padding: 0.6rem 1rem 0.9rem; }
+    .todo-cat { font-size: 11px; color: #bbb; text-transform: uppercase; letter-spacing: 0.06em; padding: 7px 0 3px; border-bottom: 1px solid #f0f0eb; margin-bottom: 2px; }
+    ul.todos { list-style: none; }
+    ul.todos li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f5f5f2; font-size: 16px; color: #333; }
+    ul.todos li:last-child { border-bottom: none; }
+    .dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #ddd; flex-shrink: 0; margin-top: 2px; }
+
+    .fp-panel { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.12), 0 12px 28px rgba(0,0,0,0.10), 0 1px 0 rgba(255,255,255,0.7) inset; display: flex; flex-direction: column; height: 100%; }
+    .fp-header { background: #2C2C2A; padding: 0.9rem 1.1rem; display: flex; align-items: center; justify-content: space-between; }
+    .fp-title { font-size: 13px; font-weight: 500; color: #fff; }
+    .fp-created { font-size: 11px; color: rgba(255,255,255,0.35); }
+    .fp-tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid #f0f0eb; background: #fafaf8; overflow-x: auto; }
+    .fp-tab { font-size: 11px; font-weight: 500; color: #999; padding: 5px 10px 7px; border-radius: 6px 6px 0 0; cursor: pointer; white-space: nowrap; border: 1px solid transparent; border-bottom: none; transition: all 0.12s; }
+    .fp-tab:hover { color: #333; background: #f0f0eb; }
+    .fp-tab.active { color: #1a1a1a; background: #fff; border-color: #e8e8e4; border-bottom-color: #fff; margin-bottom: -1px; }
+    .fp-body { padding: 0.6rem 0.8rem 0.9rem; flex: 1; overflow-y: auto; }
+    .fp-ship { font-size: 10px; color: #bbb; text-transform: uppercase; letter-spacing: 0.07em; padding: 8px 4px 4px; border-bottom: 1px solid #f0f0eb; margin-bottom: 2px; }
+    .fp-ship:first-child { padding-top: 2px; }
+    table.fp-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    table.fp-table td { padding: 7px 6px; border-bottom: 1px solid #f8f8f5; white-space: nowrap; color: #444; vertical-align: middle; }
+    table.fp-table tr:last-child td { border-bottom: none; }
+    table.fp-table tr.tanken td { color: #b08000; background: #fffdf0; font-style: italic; }
+    table.fp-table tr:hover:not(.tanken) td { background: #f8f8f6; }
+    .fp-aktiv { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; flex-shrink: 0; }
+    .fp-inaktiv { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ddd; flex-shrink: 0; }
+    .td-time { color: #555; font-weight: 500; }
+    .td-route { color: #1a1a1a; font-weight: 500; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+    .td-pax { color: #888; text-align: right; }
+    .td-crew { color: #aaa; }
+    .td-rem { color: #aaa; font-size: 13px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+
+    .footer { text-align: center; font-size: 11px; color: #aaa; margin-top: 1.5rem; }
+    .refresh-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 0.5rem; font-size: 11px; color: #bbb; }
+    .refresh-dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    @media (max-width: 1300px) { .layout { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 800px)  { .layout { grid-template-columns: 1fr; } .col-sticky { position: static; } body { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <div class="page-header" style="text-align:center;">
+    <h1 class="page-title">Hallo Sven</h1>
+    <p class="page-meta" id="live-clock"></p>
+  </div>
+
+  <div class="layout">
+
+    <!-- WN004 -->
+    <div class="panel">
+      <div class="panel-header c004">
+        <span class="panel-name">WN004 SHV</span>
+        <span class="panel-range">30. März – 10. April 2026</span>
+      </div>
+      <div class="panel-body">
+        <div class="metric-row">
+          <div class="metric"><p class="metric-label">SHV aktuell</p><p class="metric-value">7.440</p><p class="metric-unit">m³</p></div>
+          <div class="metric"><p class="metric-label">Ø Verlust</p><p class="metric-value neg">−9,5</p><p class="metric-unit">m³</p></div>
+          <div class="metric"><p class="metric-label">Purity aktuell</p><p class="metric-value">92,4</p><p class="metric-unit">%</p></div>
+        </div>
+        <div class="list-head">
+          <span style="min-width:52px;">Datum</span><span style="min-width:40px;">Zeit</span>
+          <span style="min-width:50px;text-align:right;">SHV</span><span style="min-width:46px;text-align:right;">Purity</span>
+          <span style="min-width:60px;text-align:right;">Verlust</span><span style="min-width:46px;text-align:center;">He Rein.</span><span></span>
+        </div>
+        <ul class="entries">
+          <li><span class="c-date">30.03.</span><span class="c-time">10:35</span><span class="c-shv">7.473</span><span class="c-pur">93,1 %</span><span class="c-vt neg">−62</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">30.03.</span><span class="c-time">11:15</span><span class="c-shv">7.803</span><span class="c-pur">93,1 %</span><span class="c-vt pos">+330</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">31.03.</span><span class="c-time">11:02</span><span class="c-shv">7.770</span><span class="c-pur">93,1 %</span><span class="c-vt neg">−33</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">01.04.</span><span class="c-time">10:42</span><span class="c-shv">7.731</span><span class="c-pur">93,0 %</span><span class="c-vt neg">−39</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">02.04.</span><span class="c-time">11:18</span><span class="c-shv">7.689</span><span class="c-pur">93,0 %</span><span class="c-vt neg">−42</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">06.04.</span><span class="c-time">06:29</span><span class="c-shv">7.639</span><span class="c-pur">93,0 %</span><span class="c-vt neg">−50</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">06.04.</span><span class="c-time">18:39</span><span class="c-shv">7.551</span><span class="c-pur">92,5 %</span><span class="c-vt neg">−88</span><span class="c-her">—</span><span class="badge b-teal">MN</span></li>
+          <li><span class="c-date">08.04.</span><span class="c-time">14:56</span><span class="c-shv">7.490</span><span class="c-pur">92,5 %</span><span class="c-vt neg">−61</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">09.04.</span><span class="c-time">09:49</span><span class="c-shv">7.453</span><span class="c-pur">92,4 %</span><span class="c-vt neg">−37</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+          <li><span class="c-date">10.04.</span><span class="c-time">10:00</span><span class="c-shv">7.440</span><span class="c-pur">92,4 %</span><span class="c-vt neg">−13</span><span class="c-her">—</span><span class="badge b-blue">MR</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- WN009 -->
+    <div class="panel">
+      <div class="panel-header c009">
+        <span class="panel-name">WN009 SHV</span>
+        <span class="panel-range">06. – 10. Mai 2026</span>
+      </div>
+      <div class="panel-body">
+        <div class="metric-row">
+          <div class="metric"><p class="metric-label">SHV aktuell</p><p class="metric-value">7.381</p><p class="metric-unit">m³</p></div>
+          <div class="metric"><p class="metric-label">Ø Verlust</p><p class="metric-value neg">−7,5</p><p class="metric-unit">m³</p></div>
+          <div class="metric"><p class="metric-label">Purity aktuell</p><p class="metric-value">98,0</p><p class="metric-unit">%</p></div>
+        </div>
+        <div class="list-head">
+          <span style="min-width:52px;">Datum</span><span style="min-width:40px;">Zeit</span>
+          <span style="min-width:50px;text-align:right;">SHV</span><span style="min-width:46px;text-align:right;">Purity</span>
+          <span style="min-width:60px;text-align:right;">Verlust</span><span style="min-width:46px;text-align:center;">He Rein.</span><span></span>
+        </div>
+        <ul class="entries">
+          <li><span class="c-date">06.05.</span><span class="c-time">06:00</span><span class="c-shv">7.459</span><span class="c-pur">98,1 %</span><span class="c-vt pos">+3</span><span class="c-her">—</span><span class="badge b-teal">MN</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">07:15</span><span class="c-shv">7.459</span><span class="c-pur">98,1 %</span><span class="c-vt neu">0</span><span class="c-her">—</span><span class="badge b-gray">—</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">14:15</span><span class="c-shv">7.461</span><span class="c-pur">98,0 %</span><span class="c-vt pos">+2</span><span class="c-her">—</span><span class="badge b-gray">NS</span></li>
+          <li><span class="c-date">07.05.</span><span class="c-time">06:30</span><span class="c-shv">7.449</span><span class="c-pur">98,0 %</span><span class="c-vt neg">−12</span><span class="c-her">—</span><span class="badge b-teal">MN</span></li>
+          <li><span class="c-date">07.05.</span><span class="c-time">19:35</span><span class="c-shv">7.439</span><span class="c-pur">98,0 %</span><span class="c-vt neg">−10</span><span class="c-her">—</span><span class="badge b-gray">NS</span></li>
+          <li><span class="c-date">08.05.</span><span class="c-time">07:00</span><span class="c-shv">7.432</span><span class="c-pur">98,1 %</span><span class="c-vt neg">−7</span><span class="c-her">—</span><span class="badge b-gray">TK</span></li>
+          <li><span class="c-date">08.05.</span><span class="c-time">20:30</span><span class="c-shv">7.405</span><span class="c-pur">97,9 %</span><span class="c-vt neg">−27</span><span class="c-her">—</span><span class="badge b-gray">NS</span></li>
+          <li><span class="c-date">09.05.</span><span class="c-time">06:15</span><span class="c-shv">7.404</span><span class="c-pur">98,0 %</span><span class="c-vt neg">−1</span><span class="c-her">—</span><span class="badge b-gray">DIB</span></li>
+          <li><span class="c-date">09.05.</span><span class="c-time">20:00</span><span class="c-shv">7.391</span><span class="c-pur">97,9 %</span><span class="c-vt neg">−13</span><span class="c-her">—</span><span class="badge b-gray">SR</span></li>
+          <li><span class="c-date">10.05.</span><span class="c-time">02:10</span><span class="c-shv">7.381</span><span class="c-pur">98,0 %</span><span class="c-vt neg">−10</span><span class="c-her">—</span><span class="badge b-gray">adami</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- WN002 -->
+    <div class="panel">
+      <div class="panel-header c002">
+        <span class="panel-name">WN002 SHV</span>
+        <span class="panel-range">06. – 10. Mai 2026</span>
+      </div>
+      <div class="panel-body">
+        <div class="metric-row">
+          <div class="metric"><p class="metric-label">SHV aktuell</p><p class="metric-value">7.403</p><p class="metric-unit">m³</p></div>
+          <div class="metric"><p class="metric-label">Ø Verlust</p><p class="metric-value pos">+16</p><p class="metric-unit">m³</p></div>
+          <div class="metric"><p class="metric-label">Purity aktuell</p><p class="metric-value">98,0</p><p class="metric-unit">%</p></div>
+        </div>
+        <div class="list-head">
+          <span style="min-width:52px;">Datum</span><span style="min-width:40px;">Zeit</span>
+          <span style="min-width:50px;text-align:right;">SHV</span><span style="min-width:46px;text-align:right;">Purity</span>
+          <span style="min-width:60px;text-align:right;">Verlust</span><span style="min-width:46px;text-align:center;">He Rein.</span><span></span>
+        </div>
+        <ul class="entries">
+          <li><span class="c-date">06.05.</span><span class="c-time">00:00</span><span class="c-shv">7.226</span><span class="c-pur">98,4 %</span><span class="c-vt neg">−17</span><span class="c-her active">x</span><span class="badge b-gray">RB</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">01:00</span><span class="c-shv">7.255</span><span class="c-pur">98,4 %</span><span class="c-vt pos">+29</span><span class="c-her active">x</span><span class="badge b-gray">RB</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">02:00</span><span class="c-shv">7.240</span><span class="c-pur">98,4 %</span><span class="c-vt neg">−15</span><span class="c-her active">x</span><span class="badge b-gray">RB</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">03:00</span><span class="c-shv">7.227</span><span class="c-pur">98,4 %</span><span class="c-vt neg">−13</span><span class="c-her active">x</span><span class="badge b-gray">RB</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">05:00</span><span class="c-shv">7.320</span><span class="c-pur">98,5 %</span><span class="c-vt pos">+93</span><span class="c-her active">x</span><span class="badge b-gray">RB</span></li>
+          <li><span class="c-date">06.05.</span><span class="c-time">06:30</span><span class="c-shv">7.369</span><span class="c-pur">98,5 %</span><span class="c-vt pos">+49</span><span class="c-her active">x</span><span class="badge b-gray">RB</span></li>
+          <li><span class="c-date">07.05.</span><span class="c-time">06:30</span><span class="c-shv">7.333</span><span class="c-pur">98,3 %</span><span class="c-vt neg">−36</span><span class="c-her">—</span><span class="badge b-gray">DP</span></li>
+          <li><span class="c-date">08.05.</span><span class="c-time">07:00</span><span class="c-shv">7.413</span><span class="c-pur">98,3 %</span><span class="c-vt pos">+80</span><span class="c-her">—</span><span class="badge b-gray">AM</span></li>
+          <li><span class="c-date">09.05.</span><span class="c-time">07:30</span><span class="c-shv">7.407</span><span class="c-pur">98,2 %</span><span class="c-vt neg">−6</span><span class="c-her">—</span><span class="badge b-gray">BN</span></li>
+          <li><span class="c-date">10.05.</span><span class="c-time">06:00</span><span class="c-shv">7.403</span><span class="c-pur">98,0 %</span><span class="c-vt neg">−4</span><span class="c-her">—</span><span class="badge b-gray">AM</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Flugplan + Notizen -->
+    <div class="bottom-strip">
+      <div class="fp-panel">
+        <div class="fp-header">
+          <span class="fp-title">✈ Flugplan</span>
+          <span class="fp-created">Erstellt: 09.05.2026 18:46</span>
+        </div>
+        <div class="fp-tabs" id="fp-tabs"></div>
+        <div class="fp-body" id="fp-body"></div>
+      </div>
+      <div class="side-column">
+        <!-- He-Tank -->
+        <div class="side-panel">
+          <div class="side-header tank-hd">
+            <span class="side-title">He-Tank Neu</span>
+            <span style="font-size:11px;color:rgba(255,255,255,0.4);">Tank 1 + Tank 2</span>
+          </div>
+          <div class="side-body">
+            <table class="tank-table">
+              <tr>
+                <td class="t-label">Datum</td>
+                <td class="t-label t-num">Tank 1</td>
+                <td class="t-label t-num">Tank 2</td>
+              </tr>
+              <tr>
+                <td class="t-date">08.05.</td>
+                <td class="t-num">4.099</td>
+                <td class="t-num">4.109</td>
+              </tr>
+            </table>
+            <div class="tank-summe">
+              <span class="tank-summe-label">Summe</span>
+              <span class="tank-summe-val">8.208</span>
+              <span class="tank-summe-unit">m³</span>
+            </div>
+          </div>
+        </div>
+        <!-- He-Tank Alt -->
+        <div class="side-panel">
+          <div class="side-header" style="background:#2D6A4F;">
+            <span class="side-title">He-Tank Alt</span>
+            <span style="font-size:11px;color:rgba(255,255,255,0.4);">Tank groß + Tank klein</span>
+          </div>
+          <div class="side-body">
+            <table class="tank-table">
+              <tr>
+                <td class="t-label">Datum</td>
+                <td class="t-label t-num">Tank groß</td>
+                <td class="t-label t-num">Tank klein</td>
+              </tr>
+              <tr>
+                <td class="t-date">06.05.</td>
+                <td class="t-num">3.602</td>
+                <td class="t-num">1.797</td>
+              </tr>
+            </table>
+            <div class="tank-summe">
+              <span class="tank-summe-label">Summe</span>
+              <span class="tank-summe-val">5.399</span>
+              <span class="tank-summe-unit">m³</span>
+            </div>
+          </div>
+        </div>
+        <!-- He-Tank Gesamt -->
+        <div class="side-panel">
+          <div class="side-header" style="background:#4A4A48;">
+            <span class="side-title">He-Tank Gesamt</span>
+            <span style="font-size:11px;color:rgba(255,255,255,0.4);">Neu + Alt</span>
+          </div>
+          <div class="side-body">
+            <div class="tank-summe" style="margin-top:0;border-top:none;padding-top:6px;">
+              <span class="tank-summe-label">Summe</span>
+              <span class="tank-summe-val">13.607</span>
+              <span class="tank-summe-unit">m³</span>
+            </div>
+          </div>
+        </div>
+        <!-- To-Do -->
+        <div class="side-panel">
+          <div class="side-header todo-hd">
+            <span class="side-title">To-Do — Zeppelin</span>
+            <span class="side-count">2 offen</span>
+          </div>
+          <div class="side-body">
+            <ul class="todos">
+              <li><span class="dot"></span>Schenk - Unfallbericht</li>
+              <li><span class="dot"></span>Formel Berechnung SHV</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="footer">WN002 · WN004 · WN009 · Flugplan · Stand Mai 2026 · Akt. 10.05.2026 11:19</p>
+  <div class="refresh-bar">
+    <span class="refresh-dot"></span>
+    <span id="refresh-countdown">Nächste Aktualisierung in 5:00</span>
+  </div>
+
+<script>
+(function() {
+  const tage = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const el = document.getElementById('live-clock');
+  function tick() {
+    const now = new Date();
+    const tag = tage[now.getDay()];
+    const datum = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const zeit = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (el) el.textContent = `${tag}, ${datum} · ${zeit} Uhr`;
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+
+(function() {
+  const INTERVAL = 60 * 60;
+  let remaining = INTERVAL;
+  const el = document.getElementById('refresh-countdown');
+  setInterval(() => {
+    remaining--;
+    if (remaining <= 0) { location.reload(); } else {
+      const m = Math.floor(remaining / 60);
+      const s = String(remaining % 60).padStart(2, '0');
+      if (el) el.textContent = `Nächste Aktualisierung in ${m}:${s}`;
+    }
+  }, 1000);
+})();
+
+window.addEventListener('load', () => {
+  const panels = document.querySelectorAll('.col .panel');
+  if (panels.length >= 2) {
+    const h = panels[0].offsetHeight + panels[1].offsetHeight + 16;
+    const fp = document.querySelector('.fp-panel');
+    if (fp) { fp.style.height = h + 'px'; const body = fp.querySelector('.fp-body'); if (body) body.style.maxHeight = 'none'; }
+  }
+});
+</script>
+
+<script>
+const flugplan = {
+  'So 10.05.': {
+    '02 D-LZFN': [
+      { dep:'09:30', arr:'17:30', route:'Transferflug Friedrichshafen–Essen', status:'aktiv', plan:0, ist:0, pic:'DEY', fla:'GUE', drv:'n/a', rem:'aushallen 0745' },
+    ],
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'10:00', route:'Mainau',          status:'aktiv',   plan:11, ist:11, pic:'BOA', fla:'LGR', drv:'OE', rem:'' },
+      { dep:'10:00', arr:'11:00', route:'Bregenz',         status:'aktiv',   plan:11, ist:11, pic:'BOA', fla:'LGR', drv:'OE', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Ravensburg',      status:'aktiv',   plan:12, ist:12, pic:'BOA', fla:'LGR', drv:'OE', rem:'' },
+      { dep:'11:45', arr:'12:00', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:45', route:'Lindau',          status:'aktiv',   plan:10, ist:10, pic:'BOA', fla:'LGR', drv:'OE', rem:'' },
+      { dep:'12:45', arr:'14:15', route:'Radolfzell',      status:'aktiv',   plan:11, ist:10, pic:'BOA', fla:'LGR', drv:'OE', rem:'' },
+      { dep:'14:15', arr:'14:45', route:'Friedrichshafen', status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'LDE', drv:'OE', rem:'' },
+      { dep:'14:50', arr:'15:35', route:'Meersburg',       status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'LDE', drv:'OE', rem:'' },
+      { dep:'15:35', arr:'16:05', route:'Friedrichshafen', status:'aktiv',   plan:11, ist:11, pic:'HOL', fla:'LDE', drv:'OE', rem:'' },
+      { dep:'16:10', arr:'16:25', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:25', arr:'16:55', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:8,  pic:'HOL', fla:'LDE', drv:'OE', rem:'' },
+      { dep:'17:00', arr:'19:00', route:'Bodensee',        status:'aktiv',   plan:11, ist:11, pic:'HOL', fla:'LDE', drv:'OE', rem:'Einhallen' },
+    ]
+  },
+  'Di 12.05.': {
+    '02 D-LZFN': [
+      { dep:'18:00', arr:'20:00', route:'Sonderroute 120 Min. ab Essen', status:'aktiv', plan:14, ist:9, pic:'DEY', fla:'GUE', drv:'n/a', rem:'' },
+    ],
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'09:30', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:7,  pic:'GAS', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'09:35', arr:'10:05', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'GAS', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'10:10', arr:'10:40', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:9,  pic:'GAS', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'10:45', arr:'11:15', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'GAS', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'11:20', arr:'11:50', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'GAS', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'11:55', arr:'12:10', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'HAUPTSCHIFF CI2, FB1/2, BB1/2' },
+      { dep:'12:10', arr:'14:10', route:'Bodensee',        status:'aktiv',   plan:9,  ist:8,  pic:'GAS', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'14:10', arr:'14:40', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'KRU', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'14:45', arr:'15:30', route:'Meersburg',       status:'aktiv',   plan:9,  ist:9,  pic:'KRU', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'15:30', arr:'16:15', route:'Lindau',          status:'aktiv',   plan:11, ist:11, pic:'KRU', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'16:15', arr:'16:30', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'HAUPTSCHIFF CI2, FB1/2, BB1/2' },
+      { dep:'16:30', arr:'17:30', route:'Bregenz',         status:'aktiv',   plan:11, ist:11, pic:'KRU', fla:'n/a', drv:'OE', rem:'' },
+      { dep:'17:30', arr:'19:00', route:'Radolfzell',      status:'aktiv',   plan:11, ist:6,  pic:'KRU', fla:'n/a', drv:'OE', rem:'' },
+    ]
+  },
+  'Mi 13.05.': {
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'10:00', route:'Mainau',          status:'aktiv',   plan:10, ist:9,  pic:'KRU', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'10:00', arr:'11:00', route:'Bregenz',         status:'aktiv',   plan:10, ist:9,  pic:'KRU', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Meersburg',       status:'aktiv',   plan:10, ist:10, pic:'KRU', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'11:45', arr:'12:00', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:45', route:'Lindau',          status:'aktiv',   plan:10, ist:9,  pic:'KRU', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'12:45', arr:'13:45', route:'Bregenz',         status:'aktiv',   plan:10, ist:10, pic:'KRU', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'13:45', arr:'14:45', route:'Schweizer Ufer',  status:'aktiv',   plan:9,  ist:9,  pic:'HOL', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'14:45', arr:'15:15', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'HOL', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'15:20', arr:'16:20', route:'Mainau',          status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'16:20', arr:'16:35', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'HAUPTSCHIFF CI2, FB1/2, BB1/2' },
+      { dep:'16:35', arr:'17:05', route:'Friedrichshafen', status:'aktiv',   plan:9,  ist:9,  pic:'HOL', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'17:10', arr:'17:55', route:'Lindau',          status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'n/a', drv:'RL', rem:'' },
+      { dep:'17:55', arr:'18:25', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:9,  pic:'HOL', fla:'n/a', drv:'RL', rem:'' },
+    ]
+  },
+  'Do 14.05.': {
+    '02 D-LZFN': [
+      { dep:'10:00', arr:'11:15', route:'Medienhafen ab Essen',        status:'aktiv', plan:11, ist:10, pic:'DEY', fla:'GUE', drv:'n/a', rem:'' },
+      { dep:'11:15', arr:'12:00', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:12, ist:10, pic:'DEY', fla:'GUE', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:45', route:'Ruhrort-Gasometer ab Essen',  status:'aktiv', plan:12, ist:10, pic:'DEY', fla:'GUE', drv:'n/a', rem:'1xHC' },
+      { dep:'13:05', arr:'14:05', route:'Bochum',                      status:'aktiv', plan:12, ist:12, pic:'DEY', fla:'GUE', drv:'n/a', rem:'' },
+      { dep:'14:05', arr:'14:50', route:'Auf Schalke ab Essen',        status:'aktiv', plan:14, ist:13, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:50', arr:'15:35', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:12, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:55', arr:'16:40', route:'Auf Schalke ab Essen',        status:'aktiv', plan:11, ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:40', arr:'17:25', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:11, ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:25', arr:'17:55', route:'Essen-City ab Essen',         status:'aktiv', plan:13, ist:13, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ],
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'10:00', route:'Mainau',          status:'aktiv',   plan:10, ist:10, pic:'KRU', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'10:00', arr:'11:00', route:'Bregenz',         status:'aktiv',   plan:11, ist:11, pic:'KRU', fla:'n/a', drv:'DH', rem:'MP/Parkplatz' },
+      { dep:'11:00', arr:'11:30', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'KRU', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'11:35', arr:'11:50', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:50', arr:'12:35', route:'Lindau',          status:'aktiv',   plan:11, ist:11, pic:'KRU', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'12:35', arr:'14:05', route:'Radolfzell',      status:'aktiv',   plan:9,  ist:7,  pic:'KRU', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'14:05', arr:'14:35', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'HOL', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'14:40', arr:'15:25', route:'Meersburg',       status:'aktiv',   plan:11, ist:11, pic:'HOL', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'15:25', arr:'16:10', route:'Meersburg',       status:'aktiv',   plan:9,  ist:9,  pic:'HOL', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'16:10', arr:'16:25', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:25', arr:'16:55', route:'Friedrichshafen', status:'aktiv',   plan:11, ist:11, pic:'HOL', fla:'n/a', drv:'DH', rem:'' },
+      { dep:'17:00', arr:'19:00', route:'Bodensee',        status:'aktiv',   plan:9,  ist:9,  pic:'HOL', fla:'n/a', drv:'DH', rem:'' },
+    ]
+  },
+  'Fr 15.05.': {
+    '02 D-LZFN': [
+      { dep:'10:45', arr:'11:30', route:'Ruhrort-Gasometer ab Essen',  status:'aktiv', plan:12, ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:30', arr:'12:15', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:14, ist:12, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:35', arr:'13:50', route:'Medienhafen ab Essen',        status:'aktiv', plan:13, ist:13, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:50', arr:'14:35', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:12, ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:35', arr:'15:35', route:'Bochum',                      status:'aktiv', plan:11, ist:5,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:55', arr:'16:40', route:'Auf Schalke ab Essen',        status:'aktiv', plan:11, ist:5,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:40', arr:'17:25', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:12, ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:25', arr:'17:55', route:'Essen-City ab Essen',         status:'aktiv', plan:13, ist:13, pic:'n/a', fla:'n/a', drv:'n/a', rem:'evtl. +15 min. verlängert (Brückentag)' },
+    ],
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'11:00', route:'Rheinfall',       status:'aktiv',   plan:11, ist:11, pic:'KRU', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Lindau',          status:'aktiv',   plan:9,  ist:9,  pic:'KRU', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:45', arr:'12:00', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:30', route:'Friedrichshafen', status:'aktiv',   plan:13, ist:13, pic:'KRU', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:35', arr:'14:05', route:'Dornbirn',        status:'aktiv',   plan:10, ist:9,  pic:'KRU', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:05', arr:'14:50', route:'Lindau',          status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:50', arr:'15:50', route:'Bregenz',         status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:50', arr:'16:05', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:05', arr:'17:05', route:'Mainau',          status:'aktiv',   plan:10, ist:10, pic:'HOL', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:05', arr:'17:50', route:'Meersburg',       status:'aktiv',   plan:10, ist:10, pic:'HOL', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:50', arr:'18:50', route:'Mainau',          status:'aktiv',   plan:12, ist:12, pic:'HOL', fla:'n/a', drv:'n/a', rem:'' },
+    ]
+  },
+  'Sa 16.05.': {
+    '02 D-LZFN': [
+      { dep:'10:00', arr:'11:15', route:'Medienhafen ab Essen',        status:'aktiv', plan:12, ist:12, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:15', arr:'12:00', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:10, ist:7,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:45', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:12, ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:05', arr:'14:05', route:'Bochum',                      status:'aktiv', plan:12, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:05', arr:'14:50', route:'Auf Schalke ab Essen',        status:'aktiv', plan:12, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:50', arr:'15:35', route:'Ruhrort-Gasometer ab Essen',  status:'aktiv', plan:12, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:35', arr:'16:05', route:'Essen-City ab Essen',         status:'aktiv', plan:13, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ],
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'11:00', route:'Rheinfall',       status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Lindau',          status:'aktiv',   plan:11, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:45', arr:'12:00', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:45', route:'Meersburg',       status:'aktiv',   plan:10, ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:45', arr:'13:45', route:'Bregenz',         status:'aktiv',   plan:11, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:45', arr:'14:45', route:'Schweizer Ufer',  status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:45', arr:'15:30', route:'Meersburg',       status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:30', arr:'16:15', route:'Lindau',          status:'aktiv',   plan:11, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:15', arr:'16:30', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:30', arr:'17:30', route:'Bregenz',         status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:30', arr:'19:00', route:'Radolfzell',      status:'aktiv',   plan:10, ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ]
+  },
+  'So 17.05.': {
+    '02 D-LZFN': [
+      { dep:'10:00', arr:'11:00', route:'Bochum',                      status:'aktiv', plan:12, ist:6,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:14, ist:12, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:45', arr:'12:30', route:'Auf Schalke ab Essen',        status:'aktiv', plan:12, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:50', arr:'14:05', route:'Medienhafen ab Essen',        status:'aktiv', plan:14, ist:12, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:05', arr:'14:50', route:'Ruhrort-Gasometer ab Essen',  status:'aktiv', plan:12, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'1xHC' },
+      { dep:'14:50', arr:'15:35', route:'Zeche Zollverein ab Essen',   status:'aktiv', plan:12, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:55', arr:'16:55', route:'Bochum',                      status:'aktiv', plan:12, ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:55', arr:'17:40', route:'Auf Schalke ab Essen',        status:'aktiv', plan:11, ist:6,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ],
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'11:00', route:'Rheinfall',       status:'aktiv',   plan:9,  ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Meersburg',       status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:45', arr:'12:00', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:00', arr:'12:45', route:'Lindau',          status:'aktiv',   plan:9,  ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:45', arr:'13:45', route:'Bregenz',         status:'aktiv',   plan:11, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:45', arr:'15:15', route:'Radolfzell',      status:'aktiv',   plan:10, ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:15', arr:'16:00', route:'Meersburg',       status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:00', arr:'16:15', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:15', arr:'17:00', route:'Lindau',          status:'aktiv',   plan:11, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:00', arr:'19:00', route:'Bodensee',        status:'aktiv',   plan:11, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ]
+  },
+  'Mo 18.05.': {
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'11:00', route:'Rheinfall',       status:'aktiv',   plan:11, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:00', arr:'11:45', route:'Ravensburg',      status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:45', arr:'12:00', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'HAUPTSCHIFF CI2, FB1/2, BB1/2' },
+      { dep:'12:00', arr:'12:45', route:'Lindau',          status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:45', arr:'13:45', route:'Mainau',          status:'aktiv',   plan:11, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:45', arr:'14:45', route:'Bregenz',         status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:45', arr:'15:15', route:'Friedrichshafen', status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:20', arr:'16:05', route:'Meersburg',       status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:05', arr:'16:20', route:'TANKEN 15',       status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:20', arr:'17:20', route:'Schweizer Ufer',  status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:20', arr:'18:50', route:'Radolfzell',      status:'aktiv',   plan:10, ist:6,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ]
+  },
+  'Di 19.05.': {
+    '09 D-LZBW': [
+      { dep:'09:00', arr:'10:00', route:'Mainau',                              status:'aktiv',   plan:10, ist:2,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'10:00', arr:'11:00', route:'Bregenz',                             status:'aktiv',   plan:10, ist:8,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:00', arr:'11:30', route:'Exclusive-Flug (30) ab Friedrichshafen', status:'aktiv', plan:1, ist:1,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'11:35', arr:'11:50', route:'TANKEN 15',                           status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'HAUPTSCHIFF CI2, FB1/2, BB1/2' },
+      { dep:'11:50', arr:'12:20', route:'Exclusive-Flug (30) ab Friedrichshafen', status:'aktiv', plan:1, ist:1,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'12:25', arr:'12:55', route:'Exclusive-Flug (30) ab Friedrichshafen', status:'aktiv', plan:1, ist:1,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:00', arr:'13:30', route:'Exclusive-Flug (30) ab Friedrichshafen', status:'aktiv', plan:1, ist:1,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'13:35', arr:'14:05', route:'Exclusive-Flug (30) ab Friedrichshafen', status:'aktiv', plan:1, ist:1,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:10', arr:'14:55', route:'Lindau',                              status:'aktiv',   plan:10, ist:9,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'14:55', arr:'15:40', route:'Meersburg',                           status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'15:40', arr:'16:10', route:'Friedrichshafen',                     status:'aktiv',   plan:11, ist:11, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'16:15', arr:'16:30', route:'TANKEN 15',                           status:'inaktiv', plan:0,  ist:0,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'HAUPTSCHIFF CI2, FB1/2, BB1/2' },
+      { dep:'16:30', arr:'17:30', route:'Mainau',                              status:'aktiv',   plan:10, ist:10, pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+      { dep:'17:30', arr:'19:00', route:'Dornbirn',                            status:'aktiv',   plan:10, ist:6,  pic:'n/a', fla:'n/a', drv:'n/a', rem:'' },
+    ]
+  }
+};
+
+const days = Object.keys(flugplan);
+const tabsEl = document.getElementById('fp-tabs');
+const bodyEl = document.getElementById('fp-body');
+
+const todayKey = (() => {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2,'0');
+  const mm = String(now.getMonth()+1).padStart(2,'0');
+  const dayNames = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  return dayNames[now.getDay()] + ' ' + dd + '.' + mm + '.';
+})();
+
+let activeDay = days.includes(todayKey) ? todayKey : days[0];
+
+function renderFP(day) {
+  activeDay = day;
+  tabsEl.querySelectorAll('.fp-tab').forEach(t => t.classList.toggle('active', t.dataset.day === day));
+  const ships = flugplan[day];
+  let html = '';
+  Object.entries(ships).forEach(([ship, flights]) => {
+    html += `<div class="fp-ship">✈ ${ship}</div><table class="fp-table">`;
+    flights.forEach(f => {
+      const isTanken = f.route.startsWith('TANKEN');
+      const cls = isTanken ? 'tanken' : '';
+      const dot = isTanken ? `<span class="fp-inaktiv"></span>` : `<span class="fp-aktiv"></span>`;
+      const crew = [f.pic, f.fla, f.drv].filter(x => x && x !== 'n/a').join(' · ') || '—';
+      html += `<tr class="${cls}">
+        <td style="width:6px;padding-right:6px;">${dot}</td>
+        <td class="td-time">${f.dep}</td>
+        <td style="color:#bbb;font-size:10px;padding:5px 2px;">→</td>
+        <td class="td-time">${f.arr}</td>
+        <td class="td-route">${f.route}</td>
+        <td class="td-pax">${f.ist > 0 ? f.ist + ' Pax' : ''}</td>
+        <td class="td-crew">${isTanken ? '' : crew}</td>
+        <td class="td-rem">${f.rem}</td>
+      </tr>`;
+    });
+    html += `</table>`;
+  });
+  bodyEl.innerHTML = html;
+}
+
+days.forEach(day => {
+  const tab = document.createElement('div');
+  tab.className = 'fp-tab' + (day === activeDay ? ' active' : '');
+  tab.dataset.day = day;
+  tab.textContent = day;
+  tab.addEventListener('click', () => renderFP(day));
+  tabsEl.appendChild(tab);
+});
+
+renderFP(activeDay);
+</script>
+</body>
+</html>
